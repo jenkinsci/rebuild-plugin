@@ -26,10 +26,10 @@ package com.sonyericsson.rebuild;
 import org.htmlunit.HttpMethod;
 import org.htmlunit.WebAssert;
 import org.htmlunit.WebRequest;
+import org.htmlunit.html.DomNode;
 import org.htmlunit.html.HtmlAnchor;
+import org.htmlunit.html.HtmlElement;
 import org.htmlunit.html.HtmlPage;
-import net.sf.json.JSONArray;
-import net.sf.json.JSONObject;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
@@ -65,7 +65,6 @@ import org.jvnet.hudson.test.JenkinsRule.WebClient;
 import org.kohsuke.stapler.DataBoundConstructor;
 
 import java.io.IOException;
-import java.net.URL;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
@@ -80,6 +79,11 @@ public class RebuildValidatorTest {
      * Sleep delay value.
      */
     public static final int DELAY = 100;
+
+    /**
+     * How long to wait for the app bar overflow menu to load, in milliseconds.
+     */
+    private static final int MENU_LOAD_TIMEOUT = 5000;
 
     /**
      * Test harness.
@@ -284,7 +288,11 @@ public class RebuildValidatorTest {
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        assertThat(findRebuildLastHref(project),
+        HtmlPage projectPage = getProjectPage(project);
+        WebAssert.assertLinkPresentWithText(projectPage, "Rebuild Last");
+
+        HtmlAnchor rebuildHref = projectPage.getAnchorByText("Rebuild Last");
+        assertThat(rebuildHref.getHrefAttribute(),
                 endsWith("lastCompletedBuild/rebuild/parameterized"));
     }
 
@@ -311,7 +319,7 @@ public class RebuildValidatorTest {
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        clickRebuildLast(project);
+        findRebuildLast(getProjectPage(project)).click();
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -363,7 +371,7 @@ public class RebuildValidatorTest {
         HtmlPage rebuildConfigPage1 = webClient.getPage(freeStyleBuild).getAnchorByText("Rebuild").click();
         j.submit(rebuildConfigPage1.getFormByName("config"));
 
-        clickRebuildLast(project);
+        findRebuildLast(getProjectPage(project)).click();
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -373,7 +381,7 @@ public class RebuildValidatorTest {
         HtmlPage rebuildConfigPage2 = webClient.getPage(project.getBuildByNumber(2)).getAnchorByText("Rebuild").click();
         j.submit(rebuildConfigPage2.getFormByName("config"));
 
-        clickRebuildLast(project);
+        findRebuildLast(getProjectPage(project)).click();
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -416,7 +424,7 @@ public class RebuildValidatorTest {
         RebuildSettings settings = new RebuildSettings(false, false);
         project.addProperty(settings);
         project.save();
-        assertNotNull("Expected a 'Rebuild Last' link", findRebuildLastHref(project));
+        assertNotNull(findRebuildLast(getProjectPage(project)));
 
     }
 
@@ -435,74 +443,40 @@ public class RebuildValidatorTest {
         RebuildSettings settings = new RebuildSettings(false, true);
         project.addProperty(settings);
         project.save();
-        assertNull("Expected no 'Rebuild Last' link", findRebuildLastHref(project));
+        assertNull(findRebuildLast(getProjectPage(project)));
 
     }
 
     /**
-     * Finds the href of the "Rebuild Last" link of the given project, or {@code null} if there is none.
-     * The new job page has no side panel, so the link is looked up in the context menu instead.
+     * Loads the page of the given project, opening the app bar overflow menu so that its actions are rendered.
      *
      * @param project the project
-     * @return the href of the link, or {@code null}
+     * @return the project page
      * @throws Exception Exception
      */
-    private String findRebuildLastHref(Project<?, ?> project) throws Exception {
-        WebClient webClient = j.createWebClient();
-        HtmlPage projectPage = webClient.getPage(project);
-        if (projectPage.getElementById("side-panel") != null) {
-            HtmlAnchor anchor = findAnchorByText(projectPage, "Rebuild Last");
-            if (anchor == null) {
-                return null;
-            }
-            return anchor.getHrefAttribute();
+    private HtmlPage getProjectPage(Project<?, ?> project) throws Exception {
+        HtmlPage page = j.createWebClient().getPage(project);
+        HtmlElement overflowButton = page.querySelector("[data-testid='app-bar-overflow-button']");
+        // TODO can be removed after baseline is above https://github.com/jenkinsci/jenkins/pull/27447
+        if (overflowButton == null) {
+            return page;
         }
-        JSONObject contextMenu = JSONObject.fromObject(webClient
-                .goTo(project.getUrl() + "contextMenu", "application/json")
-                .getWebResponse().getContentAsString());
-        JSONArray items = contextMenu.getJSONArray("items");
-        for (int i = 0; i < items.size(); i++) {
-            JSONObject item = items.getJSONObject(i);
-            if ("Rebuild Last".equals(item.optString("displayName"))) {
-                String url = item.getJSONObject("event").getString("url");
-                if (url.startsWith("/")) {
-                    return url;
-                }
-                return j.contextPath + "/" + project.getUrl() + url;
-            }
-        }
-        return null;
+        overflowButton.focus();
+        overflowButton.click();
+        page.getWebClient().waitForBackgroundJavaScript(MENU_LOAD_TIMEOUT);
+        return page;
     }
 
     /**
-     * Follows the "Rebuild Last" link of the given project.
+     * Finds the "Rebuild Last" action, which the overflow menu renders as a button when it requires POST.
      *
-     * @param project the project
-     * @throws Exception Exception
+     * @param page the project page
+     * @return the link or button, or {@code null} if there is none
      */
-    private void clickRebuildLast(Project<?, ?> project) throws Exception {
-        WebClient webClient = j.createWebClient();
-        HtmlPage projectPage = webClient.getPage(project);
-        if (projectPage.getElementById("side-panel") != null) {
-            HtmlAnchor anchor = findAnchorByText(projectPage, "Rebuild Last");
-            assertNotNull("Expected a 'Rebuild Last' link", anchor);
-            anchor.click();
-            return;
-        }
-        String href = findRebuildLastHref(project);
-        assertNotNull("Expected a 'Rebuild Last' link", href);
-        WebRequest request = new WebRequest(new URL(j.getURL(), href));
-        if (project.getAction(RebuildLastCompletedBuildAction.class).isRequiresPOST()) {
-            request.setHttpMethod(HttpMethod.POST);
-            webClient.addCrumb(request);
-        }
-        webClient.getPage(request);
-    }
-
-    private static HtmlAnchor findAnchorByText(HtmlPage page, String text) {
-        for (HtmlAnchor anchor : page.getAnchors()) {
-            if (anchor.getTextContent().contains(text)) {
-                return anchor;
+    private static HtmlElement findRebuildLast(HtmlPage page) {
+        for (DomNode node : page.querySelectorAll("a, button")) {
+            if (node.asNormalizedText().equals("Rebuild Last")) {
+                return (HtmlElement) node;
             }
         }
         return null;
@@ -598,7 +572,7 @@ public class RebuildValidatorTest {
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        clickRebuildLast(project);
+        findRebuildLast(getProjectPage(project)).click();
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -627,7 +601,7 @@ public class RebuildValidatorTest {
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        clickRebuildLast(project);
+        findRebuildLast(getProjectPage(project)).click();
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
