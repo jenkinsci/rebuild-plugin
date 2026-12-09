@@ -25,10 +25,8 @@ package com.sonyericsson.rebuild;
 
 import org.htmlunit.HttpMethod;
 import org.htmlunit.WebAssert;
-import org.htmlunit.WebRequest;
-import org.htmlunit.html.DomNode;
-import org.htmlunit.html.HtmlAnchor;
 import org.htmlunit.html.HtmlElement;
+import org.htmlunit.WebRequest;
 import org.htmlunit.html.HtmlPage;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
@@ -59,6 +57,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import org.jvnet.hudson.test.Actions;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.TestExtension;
 import org.jvnet.hudson.test.JenkinsRule.WebClient;
@@ -79,11 +78,6 @@ public class RebuildValidatorTest {
      * Sleep delay value.
      */
     public static final int DELAY = 100;
-
-    /**
-     * How long to wait for the app bar overflow menu to load, in milliseconds.
-     */
-    private static final int MENU_LOAD_TIMEOUT = 5000;
 
     /**
      * Test harness.
@@ -288,11 +282,10 @@ public class RebuildValidatorTest {
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        HtmlPage projectPage = getProjectPage(project);
-        WebAssert.assertLinkPresentWithText(projectPage, "Rebuild Last");
-
-        HtmlAnchor rebuildHref = projectPage.getAnchorByText("Rebuild Last");
-        assertThat(rebuildHref.getHrefAttribute(),
+        HtmlPage projectPage = j.createWebClient().getPage(project);
+        HtmlElement rebuildHref = Actions.findAction(projectPage, "Rebuild Last");
+        assertNotNull(rebuildHref);
+        assertThat(rebuildHref.getAttribute("href"),
                 endsWith("lastCompletedBuild/rebuild/parameterized"));
     }
 
@@ -319,7 +312,7 @@ public class RebuildValidatorTest {
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        findRebuildLast(getProjectPage(project)).click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -371,7 +364,7 @@ public class RebuildValidatorTest {
         HtmlPage rebuildConfigPage1 = webClient.getPage(freeStyleBuild).getAnchorByText("Rebuild").click();
         j.submit(rebuildConfigPage1.getFormByName("config"));
 
-        findRebuildLast(getProjectPage(project)).click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -381,7 +374,7 @@ public class RebuildValidatorTest {
         HtmlPage rebuildConfigPage2 = webClient.getPage(project.getBuildByNumber(2)).getAnchorByText("Rebuild").click();
         j.submit(rebuildConfigPage2.getFormByName("config"));
 
-        findRebuildLast(getProjectPage(project)).click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -424,7 +417,8 @@ public class RebuildValidatorTest {
         RebuildSettings settings = new RebuildSettings(false, false);
         project.addProperty(settings);
         project.save();
-        assertNotNull(findRebuildLast(getProjectPage(project)));
+        HtmlPage projectPage = j.createWebClient().getPage(project);
+        assertTrue(Actions.hasAction(projectPage, "Rebuild Last"));
 
     }
 
@@ -443,43 +437,9 @@ public class RebuildValidatorTest {
         RebuildSettings settings = new RebuildSettings(false, true);
         project.addProperty(settings);
         project.save();
-        assertNull(findRebuildLast(getProjectPage(project)));
+        HtmlPage projectPage = j.createWebClient().getPage(project);
+        assertFalse(Actions.hasAction(projectPage, "Rebuild Last"));
 
-    }
-
-    /**
-     * Loads the page of the given project, opening the app bar overflow menu so that its actions are rendered.
-     *
-     * @param project the project
-     * @return the project page
-     * @throws Exception Exception
-     */
-    private HtmlPage getProjectPage(Project<?, ?> project) throws Exception {
-        HtmlPage page = j.createWebClient().getPage(project);
-        HtmlElement overflowButton = page.querySelector("[data-testid='app-bar-overflow-button']");
-        // TODO can be removed after baseline is above https://github.com/jenkinsci/jenkins/pull/27447
-        if (overflowButton == null) {
-            return page;
-        }
-        overflowButton.focus();
-        overflowButton.click();
-        page.getWebClient().waitForBackgroundJavaScript(MENU_LOAD_TIMEOUT);
-        return page;
-    }
-
-    /**
-     * Finds the "Rebuild Last" action, which the overflow menu renders as a button when it requires POST.
-     *
-     * @param page the project page
-     * @return the link or button, or {@code null} if there is none
-     */
-    private static HtmlElement findRebuildLast(HtmlPage page) {
-        for (DomNode node : page.querySelectorAll("a, button")) {
-            if (node.asNormalizedText().equals("Rebuild Last")) {
-                return (HtmlElement) node;
-            }
-        }
-        return null;
     }
 
     /**
@@ -572,7 +532,7 @@ public class RebuildValidatorTest {
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        findRebuildLast(getProjectPage(project)).click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -601,7 +561,7 @@ public class RebuildValidatorTest {
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        findRebuildLast(getProjectPage(project)).click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
