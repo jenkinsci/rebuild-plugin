@@ -5,14 +5,17 @@
     <parent>
         <groupId>org.jenkins-ci.plugins</groupId>
         <artifactId>plugin</artifactId>
-        <version>5.28</version>
+        <version>6.2250.va_d01d559a_209</version>
         <relativePath />
     </parent>
     <properties>
         <changelist>999999-SNAPSHOT</changelist>
         <!-- https://www.jenkins.io/doc/developer/plugin-development/choosing-jenkins-baseline/ -->
-        <jenkins.baseline>2.479</jenkins.baseline>
-        <jenkins.version>${jenkins.baseline}.1</jenkins.version>
+        <jenkins.baseline>2.568</jenkins.baseline>
+        <jenkins.version>${jenkins.baseline}.3</jenkins.version>
+        <!-- TODO can be removed when the plugin parent POM ships jenkins-test-harness 2594.v0eb_b_94e4c85d or newer -->
+        <jenkins-test-harness.version>2594.v0eb_b_94e4c85d</jenkins-test-harness.version>
+        <useBeta>true</useBeta>
         <gitHubRepo>jenkinsci/${project.artifactId}-plugin</gitHubRepo>
     </properties>
     <groupId>com.sonyericsson.hudson.plugins.rebuild</groupId>
@@ -100,7 +103,7 @@
             <dependency>
                 <groupId>io.jenkins.tools.bom</groupId>
                 <artifactId>bom-${jenkins.baseline}.x</artifactId>
-                <version>3893.v213a_42768d35</version>
+                <version>7499.v83b_a_de8d2a_25</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
