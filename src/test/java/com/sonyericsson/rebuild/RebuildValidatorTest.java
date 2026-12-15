@@ -25,8 +25,8 @@ package com.sonyericsson.rebuild;
 
 import org.htmlunit.HttpMethod;
 import org.htmlunit.WebAssert;
+import org.htmlunit.html.HtmlElement;
 import org.htmlunit.WebRequest;
-import org.htmlunit.html.HtmlAnchor;
 import org.htmlunit.html.HtmlPage;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
@@ -57,6 +57,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import org.jvnet.hudson.test.Actions;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.TestExtension;
 import org.jvnet.hudson.test.JenkinsRule.WebClient;
@@ -282,10 +283,9 @@ public class RebuildValidatorTest {
         j.submit(rebuildConfigPage.getFormByName("config"));
 
         HtmlPage projectPage = j.createWebClient().getPage(project);
-        WebAssert.assertLinkPresentWithText(projectPage, "Rebuild Last");
-
-        HtmlAnchor rebuildHref = projectPage.getAnchorByText("Rebuild Last");
-        assertThat(rebuildHref.getHrefAttribute(),
+        HtmlElement rebuildHref = Actions.findAction(projectPage, "Rebuild Last");
+        assertNotNull(rebuildHref);
+        assertThat(rebuildHref.getAttribute("href"),
                 endsWith("lastCompletedBuild/rebuild/parameterized"));
     }
 
@@ -312,8 +312,7 @@ public class RebuildValidatorTest {
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        j.createWebClient().getPage(project).getAnchorByText("Rebuild Last")
-                .click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -365,8 +364,7 @@ public class RebuildValidatorTest {
         HtmlPage rebuildConfigPage1 = webClient.getPage(freeStyleBuild).getAnchorByText("Rebuild").click();
         j.submit(rebuildConfigPage1.getFormByName("config"));
 
-        j.createWebClient().getPage(project).getAnchorByText("Rebuild Last")
-                .click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -376,8 +374,7 @@ public class RebuildValidatorTest {
         HtmlPage rebuildConfigPage2 = webClient.getPage(project.getBuildByNumber(2)).getAnchorByText("Rebuild").click();
         j.submit(rebuildConfigPage2.getFormByName("config"));
 
-        j.createWebClient().getPage(project).getAnchorByText("Rebuild Last")
-                .click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -421,7 +418,7 @@ public class RebuildValidatorTest {
         project.addProperty(settings);
         project.save();
         HtmlPage projectPage = j.createWebClient().getPage(project);
-        WebAssert.assertLinkPresentWithText(projectPage, "Rebuild Last");
+        assertTrue(Actions.hasAction(projectPage, "Rebuild Last"));
 
     }
 
@@ -441,7 +438,7 @@ public class RebuildValidatorTest {
         project.addProperty(settings);
         project.save();
         HtmlPage projectPage = j.createWebClient().getPage(project);
-        WebAssert.assertLinkNotPresentWithText(projectPage, "Rebuild Last");
+        assertFalse(Actions.hasAction(projectPage, "Rebuild Last"));
 
     }
 
@@ -535,8 +532,7 @@ public class RebuildValidatorTest {
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        j.createWebClient().getPage(project).getAnchorByText("Rebuild Last")
-                .click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -565,8 +561,7 @@ public class RebuildValidatorTest {
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        j.createWebClient().getPage(project).getAnchorByText("Rebuild Last")
-                .click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
