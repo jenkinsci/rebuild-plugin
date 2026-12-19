@@ -25,8 +25,8 @@ package com.sonyericsson.rebuild;
 
 import org.htmlunit.HttpMethod;
 import org.htmlunit.WebAssert;
+import org.htmlunit.html.HtmlElement;
 import org.htmlunit.WebRequest;
-import org.htmlunit.html.HtmlAnchor;
 import org.htmlunit.html.HtmlPage;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
@@ -57,6 +57,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import org.jvnet.hudson.test.Actions;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.TestExtension;
 import org.jvnet.hudson.test.JenkinsRule.WebClient;
@@ -219,7 +220,7 @@ public class RebuildValidatorTest {
                 .get();
         final WebClient webClient = j.createWebClient();
         final HtmlPage buildPage = webClient.getPage(freeStyleBuild);
-        final HtmlPage rebuildConfigPage = buildPage.getAnchorByText("Rebuild").click();
+        final HtmlPage rebuildConfigPage = Actions.clickAction(buildPage, "Rebuild");
         WebAssert.assertElementPresentByXPath(rebuildConfigPage,
                 "//div[@name='parameter']/input[@value='ABC']");
     }
@@ -277,15 +278,14 @@ public class RebuildValidatorTest {
                         new ParametersAction(new StringParameterValue("name", "test")))
                 .get();
         final HtmlPage buildPage = j.createWebClient().getPage(freeStyleBuild);
-        HtmlPage rebuildConfigPage = buildPage.getAnchorByText("Rebuild").click();
+        HtmlPage rebuildConfigPage = Actions.clickAction(buildPage, "Rebuild");
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
         HtmlPage projectPage = j.createWebClient().getPage(project);
-        WebAssert.assertLinkPresentWithText(projectPage, "Rebuild Last");
-
-        HtmlAnchor rebuildHref = projectPage.getAnchorByText("Rebuild Last");
-        assertThat(rebuildHref.getHrefAttribute(),
+        HtmlElement rebuildHref = Actions.findAction(projectPage, "Rebuild Last");
+        assertNotNull(rebuildHref);
+        assertThat(rebuildHref.getAttribute("href"),
                 endsWith("lastCompletedBuild/rebuild/parameterized"));
     }
 
@@ -308,12 +308,11 @@ public class RebuildValidatorTest {
                         new ParametersAction(new StringParameterValue("name", "test")))
                 .get();
         final HtmlPage buildPage = j.createWebClient().getPage(freeStyleBuild);
-        HtmlPage rebuildConfigPage = buildPage.getAnchorByText("Rebuild").click();
+        HtmlPage rebuildConfigPage = Actions.clickAction(buildPage, "Rebuild");
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        j.createWebClient().getPage(project).getAnchorByText("Rebuild Last")
-                .click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -362,22 +361,20 @@ public class RebuildValidatorTest {
 
         // Rebuild (#2)
         WebClient webClient = j.createWebClient();
-        HtmlPage rebuildConfigPage1 = webClient.getPage(freeStyleBuild).getAnchorByText("Rebuild").click();
+        HtmlPage rebuildConfigPage1 = Actions.clickAction(webClient.getPage(freeStyleBuild), "Rebuild");
         j.submit(rebuildConfigPage1.getFormByName("config"));
 
-        j.createWebClient().getPage(project).getAnchorByText("Rebuild Last")
-                .click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
         }
 
         // Rebuild (#3)
-        HtmlPage rebuildConfigPage2 = webClient.getPage(project.getBuildByNumber(2)).getAnchorByText("Rebuild").click();
+        HtmlPage rebuildConfigPage2 = Actions.clickAction(webClient.getPage(project.getBuildByNumber(2)), "Rebuild");
         j.submit(rebuildConfigPage2.getFormByName("config"));
 
-        j.createWebClient().getPage(project).getAnchorByText("Rebuild Last")
-                .click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -421,7 +418,7 @@ public class RebuildValidatorTest {
         project.addProperty(settings);
         project.save();
         HtmlPage projectPage = j.createWebClient().getPage(project);
-        WebAssert.assertLinkPresentWithText(projectPage, "Rebuild Last");
+        assertTrue(Actions.hasAction(projectPage, "Rebuild Last"));
 
     }
 
@@ -441,7 +438,7 @@ public class RebuildValidatorTest {
         project.addProperty(settings);
         project.save();
         HtmlPage projectPage = j.createWebClient().getPage(project);
-        WebAssert.assertLinkNotPresentWithText(projectPage, "Rebuild Last");
+        assertFalse(Actions.hasAction(projectPage, "Rebuild Last"));
 
     }
 
@@ -488,7 +485,7 @@ public class RebuildValidatorTest {
                 new ParametersAction(new UnsupportedUnknownParameterValue(
                         "param1", "value1"))));
         // it is trying to fallback and use the
-        HtmlPage page = wc.getPage(build).getAnchorByText("Rebuild").click();
+        HtmlPage page = Actions.clickAction(wc.getPage(build), "Rebuild");
         // Check the hardcoded description is showing properly.
         assertTrue(page.asNormalizedText().contains(
                 "Configuration page for UnsupportedUnknownParameterValue"));
@@ -515,7 +512,7 @@ public class RebuildValidatorTest {
                                 new SupportedUnknownParameterValue("param1",
                                         "value1"))));
         FreeStyleBuild build = project.getLastBuild();
-        HtmlPage page = wc.getPage(build).getAnchorByText("Rebuild").click();
+        HtmlPage page = Actions.clickAction(wc.getPage(build), "Rebuild");
         assertTrue(page.asNormalizedText(),
                 page.asNormalizedText().contains("This is a mark for test"));
     }
@@ -531,12 +528,11 @@ public class RebuildValidatorTest {
                         new ParametersAction(new StringParameterValue("name", "test")),
                         new RebuildDispatcherTestAction(true))
                 .get();
-        HtmlPage rebuildConfigPage = j.createWebClient().getPage(freeStyleBuild).getAnchorByText("Rebuild").click();
+        HtmlPage rebuildConfigPage = Actions.clickAction(j.createWebClient().getPage(freeStyleBuild), "Rebuild");
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        j.createWebClient().getPage(project).getAnchorByText("Rebuild Last")
-                .click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);
@@ -561,12 +557,11 @@ public class RebuildValidatorTest {
                         new ParametersAction(new StringParameterValue("name", "test")),
                         new RebuildDispatcherTestAction(false))
                 .get();
-        HtmlPage rebuildConfigPage = j.createWebClient().getPage(freeStyleBuild).getAnchorByText("Rebuild").click();
+        HtmlPage rebuildConfigPage = Actions.clickAction(j.createWebClient().getPage(freeStyleBuild), "Rebuild");
         // Rebuild (#2)
         j.submit(rebuildConfigPage.getFormByName("config"));
 
-        j.createWebClient().getPage(project).getAnchorByText("Rebuild Last")
-                .click();
+        Actions.clickAction(j.createWebClient().getPage(project), "Rebuild Last");
 
         while (project.isBuilding()) {
             Thread.sleep(DELAY);

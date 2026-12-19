@@ -7,6 +7,8 @@ import hudson.model.Item;
 import hudson.model.Job;
 import hudson.model.Queue;
 import hudson.model.Run;
+import jenkins.model.menu.event.Event;
+import jenkins.model.menu.event.LinkEvent;
 
 public abstract class AbstractRebuildAction implements Action {
 
@@ -41,6 +43,18 @@ public abstract class AbstractRebuildAction implements Action {
 
     // Jelly
     public abstract boolean isRequiresPOST();
+
+    @Override
+    public Event getEvent() {
+        String taskUrl = getTaskUrl();
+        if (taskUrl == null) {
+            return Action.super.getEvent();
+        }
+        if (!isRequiresPOST()) {
+            return LinkEvent.of(taskUrl);
+        }
+        return LinkEvent.of(taskUrl, LinkEvent.LinkEventType.POST);
+    }
 
     private boolean isRebuildDisabled() {
         RebuildSettings settings = getProject().getProperty(RebuildSettings.class);
