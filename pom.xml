@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.jenkins-ci.plugins</groupId>
         <artifactId>plugin</artifactId>
-        <version>5.28</version>
+        <version>6.2268.v7f93f89e0e95</version>
         <relativePath />
     </parent>
     <properties>
@@ -13,10 +13,6 @@
         <!-- https://www.jenkins.io/doc/developer/plugin-development/choosing-jenkins-baseline/ -->
         <jenkins.baseline>2.479</jenkins.baseline>
         <jenkins.version>${jenkins.baseline}.1</jenkins.version>
-        <!-- TODO can be removed when the plugin parent POM ships jenkins-test-harness 2594.v0eb_b_94e4c85d or newer -->
-        <jenkins-test-harness.version>2594.v0eb_b_94e4c85d</jenkins-test-harness.version>
-        <!-- TODO can be removed when the plugin parent POM ships maven-hpi-plugin 3.1841.va_2f3e25d3a_5f or newer; older versions generate a test that the test harness above no longer supports -->
-        <hpi-plugin.version>3.1841.va_2f3e25d3a_5f</hpi-plugin.version>
         <gitHubRepo>jenkinsci/${project.artifactId}-plugin</gitHubRepo>
     </properties>
     <groupId>com.sonyericsson.hudson.plugins.rebuild</groupId>
