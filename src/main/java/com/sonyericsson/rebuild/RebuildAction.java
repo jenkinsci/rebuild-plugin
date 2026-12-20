@@ -56,6 +56,7 @@ import hudson.model.StringParameterValue;
 import jenkins.model.Jenkins;
 import jenkins.model.RunAction2;
 import net.sf.json.JSONArray;
+import net.sf.json.JSONException;
 import net.sf.json.JSONNull;
 import net.sf.json.JSONObject;
 
@@ -338,7 +339,17 @@ public class RebuildAction extends AbstractRebuildAction implements RunAction2 {
                             (SimpleParameterDefinition)paramDefProp.getParameterDefinition(parameterName);
                     return parameterDefinition.createValue(jo.getString("value"));
                 }
-                return paramDef.createValue(req, jo);
+                try {
+                    return paramDef.createValue(req, jo);
+                } catch (JSONException e) {
+                    // Some SimpleParameterDefinition implementations expect a plugin-specific key
+                    // in their createValue(StaplerRequest2, JSONObject) override, while the rebuild
+                    // form only renders the standard "value" field (for example Tests Selector).
+                    if (paramDef instanceof SimpleParameterDefinition && jo.has("value")) {
+                        return ((SimpleParameterDefinition) paramDef).createValue(jo.getString("value"));
+                    }
+                    throw e;
+                }
             }
         }
         /*
