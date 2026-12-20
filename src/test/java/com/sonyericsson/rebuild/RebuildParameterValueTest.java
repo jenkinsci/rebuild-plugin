@@ -80,6 +80,7 @@ class RebuildParameterValueTest {
                 property, "selectedTests", build.getAction(ParametersAction.class), null, jo);
 
         assertTrue(value instanceof StringParameterValue);
-        assertEquals("new", ((StringParameterValue) value).value);
+        StringParameterValue stringValue = StringParameterValue.class.cast(value);
+        assertEquals("new", stringValue.value);
     }
 }

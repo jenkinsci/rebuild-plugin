@@ -346,7 +346,7 @@ public class RebuildAction extends AbstractRebuildAction implements RunAction2 {
                     // in their createValue(StaplerRequest2, JSONObject) override, while the rebuild
                     // form only renders the standard "value" field (for example Tests Selector).
                     if (paramDef instanceof SimpleParameterDefinition && jo.has("value")) {
-                        return ((SimpleParameterDefinition) paramDef).createValue(jo.getString("value"));
+                        return SimpleParameterDefinition.class.cast(paramDef).createValue(jo.getString("value"));
                     }
                     throw e;
                 }
